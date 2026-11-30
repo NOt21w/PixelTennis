@@ -1,0 +1,1525 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pixel Tennis — Halloween Night</title>
+
+<style>
+:root {
+  --ink: #090812;
+  --navy: #111020;
+  --court: #30243a;
+  --court-dark: #171322;
+  --court-light: #62406f;
+  --line: #c9b9d5;
+  --yellow: #ff9b32;
+  --red: #a52e48;
+  --blue: #536eac;
+  --skin: #bd806b;
+  --shadow: #08060e;
+  --panel: #1d1729;
+  --font: "Courier New", Courier, monospace;
+
+  --moon: #e8dfc0;
+  --fog: #a49bb4;
+  --grass: #171c20;
+  --orange-light: #ff7628;
+  --cyan-special: #56f0ff;
+  --candy-pink: #ff69eb;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 22px;
+  color: var(--line);
+  background:
+    radial-gradient(ellipse at 50% 20%, #30233c 0%, transparent 55%),
+    linear-gradient(180deg, #090812, #171020 65%, #080710);
+  font-family: var(--font);
+}
+
+.game-shell {
+  width: min(100%, 980px);
+  padding: 18px;
+  border: 4px solid var(--court-light);
+  background: var(--panel);
+  box-shadow: 0 0 0 5px var(--shadow), 0 14px 0 var(--shadow),
+              0 0 45px #7d3e8b44;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+h1 {
+  margin: 0;
+  color: var(--yellow);
+  font-size: clamp(20px, 4vw, 32px);
+  letter-spacing: 2px;
+  text-shadow: 3px 3px var(--shadow), 0 0 15px #ff762866;
+}
+
+.scoreboard {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 9px 14px;
+  border: 2px solid var(--line);
+  background: var(--navy);
+  font-size: 14px;
+  font-weight: bold;
+  flex-wrap: wrap;
+}
+
+.score-player { color: var(--blue); }
+.score-rival { color: var(--red); }
+.score-value { color: var(--yellow); margin-left: 7px; }
+
+.special-badge {
+  padding: 2px 8px;
+  border: 1px solid var(--court-light);
+  background: #141122;
+  color: var(--line);
+  font-size: 12px;
+  transition: all 0.2s ease;
+}
+
+.special-badge.ready {
+  border-color: var(--cyan-special);
+  color: var(--cyan-special);
+  background: #102a36;
+  box-shadow: 0 0 10px #56f0ff44;
+}
+
+.speed-badge {
+  padding: 2px 8px;
+  border: 1px solid var(--court-light);
+  background: #141122;
+  color: var(--line);
+  font-size: 12px;
+  transition: all 0.2s ease;
+}
+
+.speed-badge.active {
+  border-color: var(--candy-pink);
+  color: var(--candy-pink);
+  background: #2e112c;
+  box-shadow: 0 0 10px #ff69eb55;
+}
+
+.court-frame {
+  position: relative;
+  overflow: hidden;
+  border: 4px solid var(--line);
+  background: var(--court-dark);
+  box-shadow: inset 0 0 0 4px var(--shadow),
+              0 0 22px #8d3b9b66;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  background: var(--court);
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  text-align: center;
+  background: rgb(7 5 15 / 78%);
+}
+
+.overlay-card {
+  max-width: 460px;
+  padding: 22px;
+  border: 3px solid var(--yellow);
+  background: var(--navy);
+  box-shadow: 7px 7px var(--shadow), 0 0 25px #ff762844;
+}
+
+.overlay h2 {
+  margin: 0 0 10px;
+  color: var(--yellow);
+  font-size: clamp(20px, 4vw, 28px);
+}
+
+.overlay p {
+  margin: 0 0 17px;
+  line-height: 1.6;
+  font-size: 13px;
+}
+
+button {
+  border: 3px solid var(--line);
+  padding: 12px 30px;
+  color: var(--line);
+  background: var(--court);
+  font: bold 18px var(--font);
+  cursor: pointer;
+  box-shadow: 4px 4px var(--shadow);
+  text-transform: uppercase;
+}
+
+button:hover {
+  background: var(--court-light);
+  color: var(--ink);
+}
+
+button:active {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px var(--shadow);
+}
+
+.controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 14px;
+  color: var(--line);
+  font-size: 12px;
+}
+
+.key {
+  display: inline-block;
+  min-width: 25px;
+  margin: 2px;
+  padding: 4px 6px;
+  border: 2px solid var(--blue);
+  background: var(--navy);
+  color: var(--yellow);
+  text-align: center;
+  font-weight: bold;
+}
+
+.key-special {
+  border-color: var(--cyan-special);
+  color: var(--cyan-special);
+}
+
+.hint { color: var(--court-light); }
+
+@media (max-width: 560px) {
+  body { padding: 10px; }
+  .game-shell { padding: 10px; }
+  .scoreboard { width: 100%; justify-content: space-between; }
+  .controls { font-size: 10px; }
+}
+</style>
+</head>
+
+<body>
+<main class="game-shell">
+
+  <header>
+    <h1>☠ PIXEL TENNIS ☠</h1>
+    <div class="scoreboard" aria-live="polite">
+      <span class="score-player">TÚ <span class="score-value" id="playerScore">0</span></span>
+      <span class="score-rival">RIVAL <span class="score-value" id="rivalScore">0</span></span>
+      <span class="special-badge" id="specialStatus">⚡ EMPUJE [E]: 0/2 pts</span>
+      <span class="speed-badge" id="speedStatus">🍬 VELOCIDAD: 0/3 pts</span>
+    </div>
+  </header>
+
+  <div class="court-frame">
+    <canvas id="game" width="640" height="360"
+      aria-label="Pista de tenis Pixel Art de Halloween"></canvas>
+
+    <div class="overlay" id="overlay">
+      <div class="overlay-card">
+        <h2>🎃 NOCHE DE TENIS 🎃</h2>
+        <p>
+          La luna llena ilumina la pista de arcilla.<br>
+          Usa el <strong>empuje especial (E)</strong> cada 2 puntos y recoge el <strong>caramelo de velocidad</strong> cada 3 puntos.<br>
+          ¡El primero en conseguir 10 puntos gana!
+        </p>
+        <button id="startButton">▶ START</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div>
+      <span class="key">W</span><span class="key">A</span>
+      <span class="key">S</span><span class="key">D</span>
+      mover · <span class="key">ESPACIO</span> saltar ·
+      <span class="key key-special">E</span> empuje (cada 2 pts)
+    </div>
+    <div class="hint">🍬 Cada 3 pts totales aparece un caramelo (+45% vel. por 8s)</div>
+  </div>
+
+</main>
+
+<script>
+(() => {
+  const canvas = document.getElementById("game");
+  const ctx = canvas.getContext("2d");
+  const overlay = document.getElementById("overlay");
+  const startButton = document.getElementById("startButton");
+  const playerScoreEl = document.getElementById("playerScore");
+  const rivalScoreEl = document.getElementById("rivalScore");
+  const specialStatusEl = document.getElementById("specialStatus");
+  const speedStatusEl = document.getElementById("speedStatus");
+
+  const css = getComputedStyle(document.documentElement);
+  const color = name => css.getPropertyValue(name).trim();
+
+  const C = {
+    court: color("--court"),
+    dark: color("--court-dark"),
+    light: color("--court-light"),
+    line: color("--line"),
+    yellow: color("--yellow"),
+    red: color("--red"),
+    blue: color("--blue"),
+    skin: color("--skin"),
+    shadow: color("--shadow"),
+    navy: color("--navy"),
+    font: color("--font"),
+    moon: color("--moon"),
+    fog: color("--fog"),
+    grass: color("--grass"),
+    orange: color("--orange-light"),
+    cyan: color("--cyan-special"),
+    candy: color("--candy-pink")
+  };
+
+  const MAX_POINTS = 10;
+  const SPEED_BOOST_DURATION = 480; // ~8 segundos a 60fps
+  const SPEED_MULTIPLIER = 1.45;
+  const keys = new Set();
+
+  // Estado del jugador incluyendo cargas de empuje especial, velocidad y estelas
+  const player = {
+    x: 165, y: 270, z: 0, vz: 0,
+    vx: 0, vy: 0,
+    w: 18, h: 30, swing: 0,
+    specialCharges: 0,
+    specialTimer: 0,
+    speedTimer: 0,
+    afterimages: []
+  };
+
+  // Estado del rival (CPU) con cargas de empuje, velocidad y estelas
+  const rival = {
+    x: 475, y: 112, z: 0,
+    vx: 0, vy: 0,
+    w: 18, h: 30, swing: 0,
+    specialCharges: 0,
+    specialTimer: 0,
+    speedTimer: 0,
+    afterimages: []
+  };
+
+  // Pelota con bandera de efecto especial y estela
+  const ball = {
+    x: 320, y: 180, vx: 2.7, vy: 1.3,
+    z: 0, vz: 0, r: 4,
+    special: false,
+    specialOwner: null,
+    trail: []
+  };
+
+  // Caramelo de velocidad que aparece cada 3 puntos totales
+  const candy = {
+    active: false,
+    x: 240,
+    y: 180,
+    spawnAnim: 0,
+    lastSpawnTotal: 0
+  };
+
+  // Efectos visuales de partículas, polvo, luciérnagas y textos flotantes
+  let particles = [];
+  let shockwaves = [];
+  let floatingTexts = [];
+  let fireflies = [];
+  let dustParticles = [];
+  let courtScuffs = [];
+  let screenShake = 0;
+
+  let running = false;
+  let playerScore = 0;
+  let rivalScore = 0;
+  let lastTime = 0;
+  let serveDelay = 0;
+  let message = "";
+  let messageTimer = 0;
+  let worldTime = 0;
+
+  // Inicializar luciérnagas ambientales y marcas de deslizamiento en la arcilla
+  function initEnvironmentDetails() {
+    fireflies = [];
+    for (let i = 0; i < 24; i++) {
+      fireflies.push({
+        x: Math.random() * 640,
+        y: 25 + Math.random() * 310,
+        phase: Math.random() * Math.PI * 2,
+        speedX: (Math.random() - 0.5) * 0.28,
+        speedY: (Math.random() - 0.5) * 0.18,
+        warm: i % 3 !== 0
+      });
+    }
+
+    courtScuffs = [];
+    for (let i = 0; i < 42; i++) {
+      courtScuffs.push({
+        x: 52 + Math.random() * 536,
+        y: 42 + Math.random() * 276,
+        w: 6 + Math.random() * 14,
+        h: 1 + (Math.random() > 0.6 ? 1 : 0),
+        dark: Math.random() > 0.45
+      });
+    }
+  }
+
+  function rect(x, y, w, h, fill) {
+    ctx.fillStyle = fill;
+    ctx.fillRect(
+      Math.round(x), Math.round(y),
+      Math.round(w), Math.round(h)
+    );
+  }
+
+  function ellipse(x, y, rx, ry, fill) {
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.ellipse(x, y, Math.max(0.5, rx), Math.max(0.5, ry), 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function glow(x, y, radius, color) {
+    const g = ctx.createRadialGradient(x, y, 1, x, y, radius);
+    g.addColorStop(0, color);
+    g.addColorStop(1, "transparent");
+    ctx.fillStyle = g;
+    ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+  }
+
+  // Actualiza los indicadores visuales en la barra superior
+  function updateSpecialUI() {
+    if (player.specialCharges > 0) {
+      specialStatusEl.textContent = `⚡ EMPUJE [E]: LISTO (x${player.specialCharges})`;
+      specialStatusEl.classList.add("ready");
+    } else {
+      const progress = playerScore % 2;
+      specialStatusEl.textContent = `⚡ EMPUJE [E]: ${progress}/2 pts`;
+      specialStatusEl.classList.remove("ready");
+    }
+
+    const totalPoints = playerScore + rivalScore;
+    if (player.speedTimer > 0) {
+      const secs = (player.speedTimer / 60).toFixed(1);
+      speedStatusEl.textContent = `🍬 VELOCIDAD +45%: ${secs}s`;
+      speedStatusEl.classList.add("active");
+    } else if (candy.active) {
+      speedStatusEl.textContent = "🍬 ¡CARAMELO EN PISTA!";
+      speedStatusEl.classList.add("active");
+    } else {
+      const nextIn = 3 - (totalPoints % 3);
+      speedStatusEl.textContent = `🍬 CARAMELO: en ${nextIn} pt${nextIn === 1 ? "" : "s"}`;
+      speedStatusEl.classList.remove("active");
+    }
+  }
+
+  function spawnFloatingText(x, y, text, color) {
+    floatingTexts.push({
+      x,
+      y,
+      text,
+      color,
+      life: 65,
+      maxLife: 65
+    });
+  }
+
+  // Genera partículas de polvo de arcilla al correr o aterrizar
+  function spawnClayDust(x, y, count = 2, burst = false) {
+    for (let i = 0; i < count; i++) {
+      dustParticles.push({
+        x: x + (Math.random() - 0.5) * 10,
+        y: y + 11 + (Math.random() - 0.5) * 3,
+        vx: (Math.random() - 0.5) * (burst ? 1.8 : 0.7),
+        vy: -0.2 - Math.random() * (burst ? 0.9 : 0.4),
+        life: 14 + Math.random() * 10,
+        maxLife: 24,
+        size: Math.random() > 0.5 ? 2 : 1,
+        color: i % 2 === 0 ? "#6b5472" : "#8b728e"
+      });
+    }
+  }
+
+  // Genera explosión de partículas pixel-art y onda expansiva al impactar con empuje especial
+  function spawnSpecialImpact(x, y, isPlayer) {
+    const mainColor = isPlayer ? C.cyan : "#ff477e";
+    const secColor = isPlayer ? "#ffffff" : C.yellow;
+
+    shockwaves.push({
+      x,
+      y,
+      radius: 6,
+      maxRadius: 48,
+      alpha: 1,
+      color: mainColor
+    });
+
+    for (let i = 0; i < 20; i++) {
+      const angle = (Math.PI * 2 * i) / 20 + (Math.random() - 0.5) * 0.4;
+      const speed = 1.8 + Math.random() * 3.5;
+      particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 22 + Math.random() * 14,
+        maxLife: 36,
+        size: Math.random() > 0.4 ? 3 : 2,
+        color: i % 2 === 0 ? mainColor : secColor
+      });
+    }
+
+    screenShake = 7;
+  }
+
+  // Explosión dulce de chispas al recoger el caramelo de velocidad
+  function spawnCandyPickupEffect(x, y) {
+    const palette = ["#ff69eb", "#ff9b32", "#56f0ff", "#fff0a0", "#ffffff"];
+
+    shockwaves.push({
+      x,
+      y,
+      radius: 4,
+      maxRadius: 38,
+      alpha: 1,
+      color: C.candy
+    });
+
+    for (let i = 0; i < 24; i++) {
+      const angle = (Math.PI * 2 * i) / 24 + (Math.random() - 0.5) * 0.3;
+      const speed = 1.4 + Math.random() * 3.1;
+      particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 0.4,
+        life: 24 + Math.random() * 14,
+        maxLife: 38,
+        size: i % 3 === 0 ? 3 : 2,
+        color: palette[i % palette.length]
+      });
+    }
+
+    spawnFloatingText(
+      x,
+      y - 16,
+      "¡VELOCIDAD +!",
+      C.candy
+    );
+  }
+
+  // Aparición del caramelo de velocidad cada 3 puntos totales (exclusivamente en el campo del jugador)
+  function spawnSpeedCandy() {
+    candy.active = true;
+    candy.spawnAnim = 18;
+    // Aparece únicamente en la mitad izquierda de la pista (zona del jugador: x entre 75 y 275)
+    candy.x = 75 + Math.random() * 200;
+    candy.y = 110 + Math.random() * 195;
+
+    // Destello de aparición
+    for (let i = 0; i < 12; i++) {
+      const a = (Math.PI * 2 * i) / 12;
+      particles.push({
+        x: candy.x,
+        y: candy.y,
+        vx: Math.cos(a) * 1.6,
+        vy: Math.sin(a) * 1.6,
+        life: 18,
+        maxLife: 18,
+        size: 2,
+        color: i % 2 === 0 ? C.candy : C.yellow
+      });
+    }
+  }
+
+  // Activa la ventana de empuje especial del jugador al pulsar E
+  function triggerPlayerSpecial() {
+    if (!running || player.specialCharges <= 0 || player.specialTimer > 0) return;
+
+    player.specialCharges--;
+    player.specialTimer = 42;
+    player.swing = 14;
+    updateSpecialUI();
+    setTempMessage("⚡ ¡EMPUJE ESPECIAL ACTIVADO!", 55);
+    spawnFloatingText(player.x, player.y - 24, "¡EMPUJE LISTO!", C.cyan);
+  }
+
+  function setTempMessage(text, duration = 65) {
+    message = text;
+    messageTimer = duration;
+  }
+
+  // Dibuja el cielo nocturno, nubes con dithering, luna llena, árboles y cementerio
+  function drawBackground() {
+    const sky = ctx.createLinearGradient(0, 0, 0, 155);
+    sky.addColorStop(0, "#070612");
+    sky.addColorStop(0.5, "#191229");
+    sky.addColorStop(1, "#2a1c3a");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, 640, 155);
+
+    // Estrellas titilantes de distintos tamaños
+    for (let i = 0; i < 48; i++) {
+      const x = (i * 89 + 19) % 640;
+      const y = (i * 43 + 9) % 115;
+      const pulse = Math.sin(worldTime / 420 + i * 1.7);
+      if (i % 7 === 0 && pulse > 0.35) {
+        rect(x, y - 1, 1, 3, "#f6eedc");
+        rect(x - 1, y, 3, 1, "#f6eedc");
+      } else {
+        rect(
+          x,
+          y,
+          pulse > 0.2 ? 2 : 1,
+          pulse > 0.2 ? 2 : 1,
+          pulse > 0.2 ? "#e2d7f0" : "#6c6185"
+        );
+      }
+    }
+
+    // Luna llena detallada con atmósfera y cráteres sombreados
+    glow(520, 48, 86, "#b5a6cf26");
+    ellipse(520, 48, 25, 25, "#9c9386");
+    ellipse(518, 46, 24, 24, "#cfc5ae");
+    ellipse(515, 44, 21, 21, C.moon);
+    ellipse(504, 37, 4, 3, "#c4b99d");
+    ellipse(503, 36, 2, 2, "#b3a78b");
+    ellipse(521, 52, 5, 4, "#c4b99d");
+    ellipse(527, 40, 3, 3, "#bcb196");
+    ellipse(511, 55, 3, 2, "#c4b99d");
+
+    // Nubes nocturnas con borde iluminado por la luna
+    for (let c = 0; c < 3; c++) {
+      const cx = ((worldTime / 90 + c * 230) % 780) - 90;
+      const cy = 34 + c * 24;
+      ellipse(cx, cy, 46, 8, "#1b1429");
+      ellipse(cx + 18, cy - 3, 32, 7, "#241b35");
+      ellipse(cx - 16, cy + 2, 28, 6, "#161022");
+      rect(cx - 18, cy - 8, 42, 1, "#574a6e");
+    }
+
+    // Colinas lejanas escalonadas
+    for (let x = 0; x < 640; x += 4) {
+      const hill1 = 104 + Math.sin(x * 0.012) * 10 + Math.cos(x * 0.03) * 4;
+      rect(x, hill1, 4, 45 - (hill1 - 104), "#120f1e");
+      const hill2 = 116 + Math.cos(x * 0.018 + 1) * 7;
+      rect(x, hill2, 4, 34 - (hill2 - 116), "#171326");
+    }
+
+    // Árboles retorcidos con corteza sombreada
+    for (let i = 0; i < 11; i++) {
+      const tx = i * 62 + 8;
+      rect(tx + 11, 74, 8, 68, "#0b0a14");
+      rect(tx + 12, 74, 2, 68, "#1b1829");
+      rect(tx + 6, 84, 5, 3, "#0b0a14");
+      rect(tx + 19, 80, 6, 3, "#0b0a14");
+      ellipse(tx + 15, 73, 18, 12, "#0e0d19");
+      ellipse(tx + 8, 81, 14, 10, "#12101f");
+      ellipse(tx + 22, 80, 14, 10, "#0b0a14");
+      ellipse(tx + 15, 67, 13, 8, "#181528");
+    }
+
+    // Lápidas con relieve, cruces y musgo
+    for (let i = 0; i < 9; i++) {
+      const gx = i * 74 + 14;
+      const gh = 16 + (i % 3) * 6;
+      const gy = 138 - gh;
+      rect(gx, gy, 16, gh, "#231f30");
+      rect(gx + 1, gy, 3, gh, "#352f46");
+      rect(gx + 3, gy - 4, 10, 4, "#2d283d");
+      rect(gx + 7, gy + 3, 2, 8, "#4b415c");
+      rect(gx + 4, gy + 6, 8, 2, "#4b415c");
+      rect(gx + 2, gy + gh - 3, 5, 3, "#263628");
+    }
+
+    // Verja de hierro forjado al fondo
+    rect(0, 135, 640, 2, "#0b0a12");
+    rect(0, 142, 640, 2, "#0b0a12");
+    for (let fx = 4; fx < 640; fx += 12) {
+      rect(fx, 126, 2, 19, "#110f1a");
+      rect(fx, 125, 2, 2, "#3a3347");
+    }
+
+    // Suelo exterior con hierba nocturna y piedras
+    rect(0, 145, 640, 215, C.grass);
+    for (let i = 0; i < 140; i++) {
+      const x = (i * 67 + 11) % 640;
+      const y = 146 + ((i * 37) % 210);
+      rect(x, y, 2, 3, i % 3 === 0 ? "#222b29" : "#12161a");
+      if (i % 5 === 0) rect(x + 1, y - 1, 1, 2, "#2f3b36");
+    }
+
+    // Bancos de niebla en capas suaves
+    ctx.globalAlpha = 0.14;
+    for (let i = 0; i < 4; i++) {
+      const x = ((worldTime / 32 + i * 195) % 860) - 110;
+      ellipse(x, 175 + i * 44, 105, 11, C.fog);
+    }
+    ctx.globalAlpha = 1;
+
+    // Calabazas iluminadas en las esquinas
+    drawPumpkin(22, 152, 0.85);
+    drawPumpkin(616, 152, 0.85);
+    drawPumpkin(26, 344, 0.8);
+    drawPumpkin(612, 344, 0.8);
+  }
+
+  function drawPumpkin(x, y, scale = 1) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    glow(0, -3, 28, "#ff6d1b55");
+    ellipse(0, 9, 13, 3, "#07050c99");
+
+    ellipse(0, 0, 14, 11, "#b84514");
+    ellipse(-6, 0, 6, 9, "#e2681c");
+    ellipse(6, 0, 6, 9, "#963411");
+    ellipse(0, 0, 5, 10, "#d45819");
+    rect(-2, -13, 4, 5, "#465229");
+    rect(-1, -13, 2, 4, "#617039");
+
+    // Rostro tallado brillante
+    rect(-8, -3, 4, 4, "#ffe680");
+    rect(4, -3, 4, 4, "#ffe680");
+    rect(-5, 4, 10, 2, "#ffe680");
+    rect(-3, 6, 6, 2, "#ffe680");
+
+    ctx.restore();
+  }
+
+  // Pista de arcilla texturizada, grietas, marcas de deslizamiento y red metálica
+  function drawCourt() {
+    rect(16, 14, 608, 332, "#191323");
+    rect(32, 26, 576, 308, "#524159");
+    rect(35, 28, 570, 304, "#8f7793");
+    rect(39, 32, 562, 296, C.court);
+
+    // Granulado fino de arcilla
+    for (let i = 0; i < 340; i++) {
+      const x = 41 + (i * 53) % 556;
+      const y = 34 + (i * 31) % 290;
+      const tone = i % 3 === 0 ? "#3f314b" : i % 3 === 1 ? "#271f33" : "#4b3b57";
+      rect(x, y, 2, 1, tone);
+    }
+
+    // Marcas de deslizamiento en la arcilla
+    for (const s of courtScuffs) {
+      rect(s.x, s.y, s.w, s.h, s.dark ? "#241c2e" : "#4b3a56");
+    }
+
+    // Iluminación central de la luna sobre la pista
+    ctx.globalAlpha = 0.14;
+    const light = ctx.createRadialGradient(320, 175, 20, 320, 175, 275);
+    light.addColorStop(0, "#cbb1df");
+    light.addColorStop(1, "transparent");
+    ctx.fillStyle = light;
+    ctx.fillRect(39, 32, 562, 296);
+    ctx.globalAlpha = 1;
+
+    // Líneas exteriores e interiores de tenis con desgaste sutil
+    rect(35, 28, 570, 3, C.line);
+    rect(35, 329, 570, 3, C.line);
+    rect(35, 28, 3, 304, C.line);
+    rect(602, 28, 3, 304, C.line);
+
+    rect(39, 179, 562, 2, "#b4a1c1");
+    rect(105, 82, 430, 196, C.line);
+    rect(109, 86, 422, 188, C.court);
+
+    // Re-texturizar interior de cuadros de saque
+    for (let i = 0; i < 160; i++) {
+      const x = 112 + (i * 41) % 414;
+      const y = 89 + (i * 23) % 180;
+      rect(x, y, 2, 1, i % 2 ? "#3b2e47" : "#282034");
+    }
+
+    rect(320, 86, 2, 188, "#b4a1c1");
+    rect(109, 179, 422, 2, "#b4a1c1");
+
+    // Sombra proyectada de la red
+    rect(323, 30, 8, 300, "#09071066");
+
+    // Red con malla entrelazada y postes
+    rect(316, 28, 8, 304, "#120f1c");
+    rect(318, 28, 4, 304, "#9d8fa6");
+    for (let y = 32; y < 330; y += 6) {
+      rect(316, y, 8, 1, "#382f42");
+      rect(318, y + 3, 4, 1, "#d5c7df");
+    }
+    rect(319, 28, 2, 304, "#ebe1f2");
+
+    // Postes superior e inferior de la red
+    rect(309, 23, 22, 6, "#5a4e66");
+    rect(310, 24, 20, 3, C.line);
+    rect(309, 330, 22, 6, "#5a4e66");
+    rect(310, 331, 20, 3, C.line);
+
+    // Faroles en las esquinas de la pista
+    drawLantern(33, 24);
+    drawLantern(607, 24);
+    drawLantern(33, 336);
+    drawLantern(607, 336);
+  }
+
+  function drawLantern(x, y) {
+    const flicker = Math.sin(worldTime / 90 + x) * 3;
+    glow(x, y, 24 + flicker, "#ff8c2b38");
+    rect(x - 3, y - 4, 6, 8, "#191524");
+    rect(x - 2, y - 3, 4, 6, "#ff9d3b");
+    rect(x - 1, y - 2, 2, 3, "#fff2a6");
+    rect(x - 4, y - 5, 8, 1, "#4a4059");
+    rect(x - 4, y + 4, 8, 1, "#4a4059");
+  }
+
+  // Dibuja el Caramelo de Velocidad animado en la pista
+  function drawCandy() {
+    if (!candy.active) return;
+
+    const bob = Math.sin(worldTime / 140) * 3;
+    const cx = Math.round(candy.x);
+    const cy = Math.round(candy.y + bob);
+    const pulse = 1 + Math.sin(worldTime / 110) * 0.12;
+
+    // Aura mágica rosa y dorada
+    glow(cx, cy, 24 * pulse, "#ff69eb44");
+    glow(cx, cy, 12, "#fff0a055");
+
+    // Sombra en la arcilla
+    ellipse(candy.x, candy.y + 10, 8 - bob * 0.3, 2.5, "#08060eaa");
+
+    // Envoltorios laterales del caramelo
+    rect(cx - 10, cy - 3, 3, 6, "#ff9b32");
+    rect(cx - 8, cy - 2, 2, 4, "#ffd166");
+    rect(cx + 7, cy - 3, 3, 6, "#ff9b32");
+    rect(cx + 6, cy - 2, 2, 4, "#ffd166");
+
+    // Cuerpo del caramelo con franjas de espiral
+    rect(cx - 6, cy - 5, 12, 10, C.candy);
+    rect(cx - 5, cy - 6, 10, 1, "#ffa8f3");
+    rect(cx - 5, cy + 5, 10, 1, "#a82496");
+    rect(cx - 3, cy - 4, 2, 8, "#ffffff");
+    rect(cx + 1, cy - 4, 2, 8, "#56f0ff");
+    rect(cx - 4, cy - 4, 3, 2, "#ffffffaa");
+
+    // Etiqueta flotante
+    ctx.font = "bold 8px " + C.font;
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#ffe6fa";
+    ctx.fillText("VEL+", cx, cy - 10);
+  }
+
+  // Dibuja las estelas de movimiento cuando un personaje tiene velocidad aumentada
+  function drawAfterimages(p, tint) {
+    for (const img of p.afterimages) {
+      ctx.save();
+      ctx.globalAlpha = (img.life / img.maxLife) * 0.35;
+      rect(img.x - 8, img.y - 10, 16, 36, tint);
+      ctx.restore();
+    }
+  }
+
+  // Renderizado Pixel Art 16/32-bit de los tenistas con iluminación lunar y raqueta detallada
+  function drawCharacter(p, shirt, facing, isPlayer) {
+    const x = Math.round(p.x);
+    const y = Math.round(p.y - (p.z || 0));
+    const moving = Math.abs(p.vx || 0) + Math.abs(p.vy || 0) > 0.1;
+    const bob = moving ? Math.sin(worldTime / 65) * 2 : 0;
+    const hasSpecialReady = p.specialTimer > 0;
+    const hasSpeedBoost = p.speedTimer > 0;
+
+    if (hasSpeedBoost) {
+      drawAfterimages(p, C.candy);
+      glow(x, y + 6, 22, "#ff69eb33");
+    }
+
+    if (hasSpecialReady) {
+      glow(x, y + 6, 28, isPlayer ? "#56f0ff44" : "#ff477e44");
+    }
+
+    // Sombra dinámica en la arcilla
+    ellipse(p.x, p.y + 13, 12 - (p.z || 0) * 0.12, 3.2, "#08060eaa");
+
+    // Piernas y zapatillas deportivas con suela y cordones
+    rect(x - 7, y + 16 + bob, 6, 9, "#171421");
+    rect(x + 2, y + 16 - bob, 6, 9, "#171421");
+    rect(x - 9, y + 24 + bob, 9, 5, "#d8cfd4");
+    rect(x + 1, y + 24 - bob, 10, 5, "#d8cfd4");
+    rect(x - 9, y + 28 + bob, 9, 1, "#5c5363");
+    rect(x + 1, y + 28 - bob, 10, 1, "#5c5363");
+    rect(x - 7, y + 25 + bob, 4, 1, shirt);
+    rect(x + 3, y + 25 - bob, 4, 1, shirt);
+
+    // Pantalón corto con pliegues
+    rect(x - 9, y + 13, 18, 7, "#241e30");
+    rect(x - 9, y + 13, 3, 7, "#362e47");
+    rect(x - 1, y + 15, 2, 5, "#120f1a");
+
+    // Torso y camiseta con luz superior y sombra lateral
+    rect(x - 10, y + 2, 20, 14, shirt);
+    rect(x - 9, y + 2, 18, 2, "#ffffff33");
+    rect(x + 6, y + 3, 4, 12, "#00000033");
+    rect(x - 10, y + 14, 20, 2, "#15121f");
+
+    // Brazos articulados
+    rect(x - 13, y + 5, 4, 9, C.skin);
+    rect(x - 13, y + 5, 2, 9, "#d99b7d");
+    rect(x + 9, y + 5, 4, 9, C.skin);
+    rect(x - 13, y + 12, 4, 2, "#e8dfea");
+    rect(x + 9, y + 12, 4, 2, "#e8dfea");
+
+    // Raqueta con marco, cordaje cruzado y aura si está cargada
+    const swingOffset = p.swing > 0 ? facing * 5 : 0;
+    const armX = x + facing * 12 + swingOffset;
+    if (p.swing > 0) p.swing--;
+
+    if (hasSpecialReady) {
+      glow(armX + facing * 5, y + 5, 18, isPlayer ? "#56f0ff88" : "#ff477e88");
+    }
+
+    // Mango y cuello de la raqueta
+    rect(armX - 2, y + 8, 4, 7, C.skin);
+    rect(armX + facing * 3, y + 7, 3, 13, "#9c6f3e");
+    rect(armX + facing * 4, y + 8, 1, 11, "#d1a36b");
+
+    // Cabeza de la raqueta y cordaje
+    const rx = armX + facing * 1;
+    const ry = y - 2;
+    rect(rx, ry, 9, 11, hasSpecialReady ? C.cyan : "#ded3e0");
+    rect(rx + 2, ry + 2, 5, 7, "#2a2033");
+    // Cuerdas horizontales y verticales
+    rect(rx + 4, ry + 2, 1, 7, "#b8acc2");
+    rect(rx + 2, ry + 4, 5, 1, "#b8acc2");
+    rect(rx + 2, ry + 6, 5, 1, "#b8acc2");
+
+    // Cuello y cabeza con sombreado facial
+    rect(x - 3, y - 2, 6, 5, "#8f5b4e");
+    rect(x - 7, y - 12, 14, 12, C.skin);
+    rect(x - 7, y - 12, 3, 12, "#d99b7d");
+    rect(x + 4, y - 10, 3, 10, "#8f5b4e");
+
+    // Cabello / cinta deportiva
+    if (isPlayer) {
+      rect(x - 8, y - 15, 16, 5, "#171426");
+      rect(x - 6, y - 17, 12, 3, "#2b2440");
+      rect(x - 7, y - 11, 14, 2, C.blue);
+    } else {
+      rect(x - 8, y - 15, 16, 5, "#2b1c29");
+      rect(x - 6, y - 17, 12, 3, "#472c3a");
+      rect(x - 7, y - 11, 14, 2, C.red);
+    }
+
+    // Ojos expresivos
+    rect(x + facing * 3, y - 6, 2, 2, "#fff3d1");
+    rect(x + facing * 4, y - 6, 1, 2, "#120c14");
+  }
+
+  // Pelota con estela luminosa y costura curva pixel-art
+  function drawBall() {
+    // Estela de la pelota
+    for (let i = 0; i < ball.trail.length; i++) {
+      const t = ball.trail[i];
+      const ratio = (i + 1) / ball.trail.length;
+      ctx.save();
+      ctx.globalAlpha = ratio * (ball.special ? 0.55 : 0.25);
+      const size = ball.special ? 6 * ratio : 4 * ratio;
+      rect(
+        t.x - size / 2,
+        t.y - size / 2,
+        size,
+        size,
+        ball.special
+          ? (ball.specialOwner === "player" ? C.cyan : "#ff477e")
+          : C.yellow
+      );
+      ctx.restore();
+    }
+
+    const bx = Math.round(ball.x);
+    const by = Math.round(ball.y - ball.z);
+
+    // Sombra en el suelo que se encoge con la altura
+    const shadowScale = Math.max(0.45, 1 - ball.z * 0.015);
+    ellipse(ball.x, ball.y + 4, 5 * shadowScale, 2 * shadowScale, "#08060eaa");
+
+    // Halo energético
+    if (ball.special) {
+      glow(bx, by, 22, ball.specialOwner === "player" ? "#56f0ff66" : "#ff477e66");
+    } else {
+      glow(bx, by, 14, "#ff9b3238");
+    }
+
+    // Cuerpo esférico sombreado
+    const baseColor = ball.special
+      ? (ball.specialOwner === "player" ? C.cyan : "#ff5c8a")
+      : C.yellow;
+    const highlightColor = ball.special ? "#ffffff" : "#fff3a8";
+    const shadeColor = ball.special
+      ? (ball.specialOwner === "player" ? "#1d9db5" : "#a82046")
+      : "#c96218";
+
+    rect(bx - 3, by - 4, 6, 8, baseColor);
+    rect(bx - 4, by - 3, 8, 6, baseColor);
+    rect(bx - 2, by - 4, 3, 2, highlightColor);
+    rect(bx - 3, by + 2, 6, 2, shadeColor);
+    // Costura blanca de pelota de tenis
+    rect(bx - 2, by - 2, 1, 4, "#ffffffaa");
+    rect(bx + 2, by - 2, 1, 4, "#ffffffaa");
+  }
+
+  // Renderiza partículas, polvo de arcilla, luciérnagas, ondas y textos flotantes
+  function drawEffects() {
+    // Luciérnagas nocturnas
+    for (const f of fireflies) {
+      const alpha = 0.25 + (Math.sin(worldTime / 300 + f.phase) + 1) * 0.35;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      rect(f.x, f.y, 2, 2, f.warm ? "#ffd466" : "#9be8ff");
+      ctx.restore();
+    }
+
+    // Polvo de arcilla
+    for (const d of dustParticles) {
+      ctx.save();
+      ctx.globalAlpha = (d.life / d.maxLife) * 0.65;
+      rect(d.x, d.y, d.size, d.size, d.color);
+      ctx.restore();
+    }
+
+    // Ondas expansivas
+    for (const sw of shockwaves) {
+      ctx.save();
+      ctx.globalAlpha = sw.alpha;
+      ctx.strokeStyle = sw.color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Partículas de impacto y caramelo
+    for (const pt of particles) {
+      ctx.save();
+      ctx.globalAlpha = pt.life / pt.maxLife;
+      rect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size, pt.color);
+      ctx.restore();
+    }
+
+    // Textos flotantes
+    for (const ft of floatingTexts) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, ft.life / 20);
+      ctx.font = "bold 10px " + C.font;
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#08060e";
+      ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.restore();
+    }
+  }
+
+  function drawHUD() {
+    ctx.font = "bold 10px " + C.font;
+    ctx.textAlign = "center";
+
+    // Etiqueta del Jugador con cargas de empuje y velocidad
+    ctx.fillStyle = "#d4c6df";
+    let playerLabel = "PLAYER";
+    if (player.specialCharges > 0) playerLabel += ` [⚡x${player.specialCharges}]`;
+    if (player.speedTimer > 0) playerLabel += " [🍬VEL]";
+    ctx.fillText(playerLabel, 165, 20);
+
+    // Etiqueta del Rival con cargas de empuje
+    ctx.fillStyle = "#e18b9a";
+    let rivalLabel = "CPU";
+    if (rival.specialCharges > 0) rivalLabel += ` [⚡x${rival.specialCharges}]`;
+    ctx.fillText(rivalLabel, 475, 20);
+
+    if (message) {
+      ctx.fillStyle = "#08060e";
+      ctx.font = "bold 13px " + C.font;
+      ctx.fillText(message, 321, 351);
+      ctx.fillStyle = C.yellow;
+      ctx.fillText(message, 320, 350);
+    }
+  }
+
+  function draw() {
+    ctx.save();
+
+    if (screenShake > 0.2) {
+      const sx = (Math.random() - 0.5) * screenShake;
+      const sy = (Math.random() - 0.5) * screenShake;
+      ctx.translate(sx, sy);
+    }
+
+    drawBackground();
+    drawCourt();
+    drawCandy();
+
+    // Ordenar profundidad vertical entre jugador y rival
+    if (player.y < rival.y) {
+      drawCharacter(player, C.blue, 1, true);
+      drawCharacter(rival, C.red, -1, false);
+    } else {
+      drawCharacter(rival, C.red, -1, false);
+      drawCharacter(player, C.blue, 1, true);
+    }
+
+    drawBall();
+    drawEffects();
+
+    // Viñeta atmosférica nocturna
+    const vignette = ctx.createRadialGradient(
+      320, 180, 120, 320, 180, 415
+    );
+    vignette.addColorStop(0, "transparent");
+    vignette.addColorStop(1, "#05040b99");
+    ctx.fillStyle = vignette;
+    ctx.fillRect(0, 0, 640, 360);
+
+    ctx.restore();
+    drawHUD();
+  }
+
+  function resetBall(direction) {
+    ball.x = 320;
+    ball.y = 180;
+    ball.z = 0;
+    ball.vz = 0;
+    ball.vx = direction * 2.65;
+    ball.vy = (Math.random() - 0.5) * 2.4;
+    ball.special = false;
+    ball.specialOwner = null;
+    ball.trail = [];
+    serveDelay = 36;
+  }
+
+  function point(who) {
+    if (who === "player") {
+      playerScore++;
+      if (playerScore % 2 === 0 && playerScore < MAX_POINTS) {
+        player.specialCharges++;
+        spawnFloatingText(player.x, player.y - 26, "¡EMPUJE ESPECIAL +1!", C.cyan);
+      }
+    } else {
+      rivalScore++;
+      if (rivalScore % 2 === 0 && rivalScore < MAX_POINTS) {
+        rival.specialCharges++;
+        spawnFloatingText(rival.x, rival.y - 26, "¡RIVAL CARGADO!", "#ff477e");
+      }
+    }
+
+    playerScoreEl.textContent = playerScore;
+    rivalScoreEl.textContent = rivalScore;
+
+    const totalPoints = playerScore + rivalScore;
+
+    // Cada 3 puntos totales aparece un Caramelo de Velocidad en tu campo
+    if (
+      totalPoints > 0 &&
+      totalPoints % 3 === 0 &&
+      candy.lastSpawnTotal !== totalPoints &&
+      playerScore < MAX_POINTS &&
+      rivalScore < MAX_POINTS
+    ) {
+      candy.lastSpawnTotal = totalPoints;
+      spawnSpeedCandy();
+    }
+
+    updateSpecialUI();
+
+    if (playerScore >= MAX_POINTS || rivalScore >= MAX_POINTS) {
+      running = false;
+      message = playerScore >= MAX_POINTS ? "¡HAS GANADO!" : "¡GANA EL RIVAL!";
+      draw();
+
+      overlay.querySelector("h2").textContent =
+        playerScore >= MAX_POINTS ? "¡VICTORIA!" : "FIN DEL PARTIDO";
+
+      overlay.querySelector("p").textContent =
+        playerScore >= MAX_POINTS
+          ? `¡Partidazo! Has alcanzado los ${MAX_POINTS} puntos.`
+          : `El rival ha llegado a ${MAX_POINTS} puntos. ¡Prueba otra vez!`;
+
+      startButton.textContent = "↻ JUGAR OTRA VEZ";
+      overlay.style.display = "grid";
+      return;
+    }
+
+    if (
+      totalPoints > 0 &&
+      totalPoints % 3 === 0 &&
+      candy.active
+    ) {
+      setTempMessage("🍬 ¡CARAMELO DE VELOCIDAD EN TU CAMPO!", 80);
+    } else {
+      setTempMessage(who === "player" ? "¡PUNTO PARA TI!" : "PUNTO DEL RIVAL", 60);
+    }
+
+    resetBall(who === "player" ? -1 : 1);
+  }
+
+  function updateEffects(step) {
+    if (screenShake > 0) {
+      screenShake = Math.max(0, screenShake - 0.45 * step);
+    }
+
+    if (messageTimer > 0) {
+      messageTimer -= step;
+      if (messageTimer <= 0) message = "";
+    }
+
+    for (const f of fireflies) {
+      f.x = (f.x + f.speedX * step + 640) % 640;
+      f.y += f.speedY * step;
+      if (f.y < 20 || f.y > 340) f.speedY *= -1;
+    }
+
+    for (let i = dustParticles.length - 1; i >= 0; i--) {
+      const d = dustParticles[i];
+      d.x += d.vx * step;
+      d.y += d.vy * step;
+      d.life -= step;
+      if (d.life <= 0) dustParticles.splice(i, 1);
+    }
+
+    for (let i = shockwaves.length - 1; i >= 0; i--) {
+      const sw = shockwaves[i];
+      sw.radius += 2.6 * step;
+      sw.alpha -= 0.045 * step;
+      if (sw.alpha <= 0 || sw.radius >= sw.maxRadius) shockwaves.splice(i, 1);
+    }
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      pt.x += pt.vx * step;
+      pt.y += pt.vy * step;
+      pt.vy += 0.06 * step;
+      pt.life -= step;
+      if (pt.life <= 0) particles.splice(i, 1);
+    }
+
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      const ft = floatingTexts[i];
+      ft.y -= 0.45 * step;
+      ft.life -= step;
+      if (ft.life <= 0) floatingTexts.splice(i, 1);
+    }
+
+    for (let i = player.afterimages.length - 1; i >= 0; i--) {
+      player.afterimages[i].life -= step;
+      if (player.afterimages[i].life <= 0) player.afterimages.splice(i, 1);
+    }
+  }
+
+  function update(dt) {
+    const step = Math.min(dt / 16.67, 2);
+    worldTime += dt;
+
+    updateEffects(step);
+
+    // Temporizador de velocidad del jugador
+    if (player.speedTimer > 0) {
+      player.speedTimer = Math.max(0, player.speedTimer - step);
+      if (Math.floor(worldTime / 50) !== Math.floor((worldTime - dt) / 50)) {
+        player.afterimages.push({
+          x: Math.round(player.x),
+          y: Math.round(player.y - player.z),
+          life: 10,
+          maxLife: 10
+        });
+      }
+      if (Math.floor((player.speedTimer + step) / 6) !== Math.floor(player.speedTimer / 6)) {
+        updateSpecialUI();
+      }
+    }
+
+    if (player.specialTimer > 0) {
+      player.specialTimer = Math.max(0, player.specialTimer - step);
+    }
+
+    const playerSpeedMult = player.speedTimer > 0 ? SPEED_MULTIPLIER : 1;
+    const speed = 3.2 * playerSpeedMult * step;
+
+    let dx = 0;
+    let dy = 0;
+
+    if (keys.has("a") || keys.has("arrowleft")) dx--;
+    if (keys.has("d") || keys.has("arrowright")) dx++;
+    if (keys.has("w") || keys.has("arrowup")) dy--;
+    if (keys.has("s") || keys.has("arrowdown")) dy++;
+
+    if (dx && dy) {
+      dx *= 0.707;
+      dy *= 0.707;
+    }
+
+    player.x += dx * speed;
+    player.y += dy * speed;
+    player.vx = dx;
+    player.vy = dy;
+
+    if ((dx !== 0 || dy !== 0) && player.z === 0 && Math.random() < 0.25) {
+      spawnClayDust(player.x, player.y, 1, false);
+    }
+
+    player.x = Math.max(55, Math.min(290, player.x));
+    player.y = Math.max(105, Math.min(315, player.y));
+
+    // Salto del jugador
+    if (keys.has(" ") && player.z === 0) {
+      player.vz = 6.5;
+      spawnClayDust(player.x, player.y, 4, true);
+    }
+
+    if (player.z > 0 || player.vz > 0) {
+      player.z += player.vz * step;
+      player.vz -= 0.35 * step;
+
+      if (player.z <= 0) {
+        player.z = 0;
+        player.vz = 0;
+        spawnClayDust(player.x, player.y, 5, true);
+      }
+    }
+
+    // IA rival (solo sigue la pelota, nunca persigue el caramelo)
+    const prevRivalX = rival.x;
+    const prevRivalY = rival.y;
+    const targetY = Math.max(105, Math.min(315, ball.y));
+    const targetX = 475 + Math.sin(performance.now() / 700) * 8;
+
+    const rivalStepSpeed = 1.7 * step;
+    rival.y += Math.sign(targetY - rival.y) *
+      Math.min(Math.abs(targetY - rival.y), rivalStepSpeed);
+    rival.x += Math.sign(targetX - rival.x) *
+      Math.min(Math.abs(targetX - rival.x), rivalStepSpeed * 0.9);
+    rival.x = Math.max(350, Math.min(585, rival.x));
+
+    rival.vx = rival.x - prevRivalX;
+    rival.vy = rival.y - prevRivalY;
+
+    if ((Math.abs(rival.vx) > 0.2 || Math.abs(rival.vy) > 0.2) && Math.random() < 0.2) {
+      spawnClayDust(rival.x, rival.y, 1, false);
+    }
+
+    // Comprobar recogida del Caramelo de Velocidad (exclusivamente por el jugador)
+    if (candy.active) {
+      const playerCandyDist = Math.hypot(player.x - candy.x, player.y - candy.y);
+
+      if (playerCandyDist < 24 && player.z < 22) {
+        candy.active = false;
+        player.speedTimer = SPEED_BOOST_DURATION;
+        spawnCandyPickupEffect(candy.x, candy.y);
+        setTempMessage("🍬 ¡CARAMELO RECOGIDO! +45% VELOCIDAD (8s)", 85);
+        updateSpecialUI();
+      }
+    }
+
+    if (serveDelay > 0) {
+      serveDelay -= step;
+      return;
+    }
+
+    // Guardar estela de la pelota
+    ball.trail.push({ x: ball.x, y: ball.y - ball.z });
+    if (ball.trail.length > (ball.special ? 12 : 6)) {
+      ball.trail.shift();
+    }
+
+    // Movimiento de la pelota
+    ball.x += ball.vx * step;
+    ball.y += ball.vy * step;
+    ball.z += ball.vz * step;
+    ball.vz -= 0.12 * step;
+
+    if (ball.z < 0) {
+      if (ball.vz < -1.2) {
+        spawnClayDust(ball.x, ball.y, 3, false);
+      }
+      ball.z = 0;
+      ball.vz = 0;
+    }
+
+    // Rebote en los límites superior e inferior
+    if (ball.y < 45) {
+      ball.y = 45;
+      ball.vy = Math.abs(ball.vy);
+    } else if (ball.y > 315) {
+      ball.y = 315;
+      ball.vy = -Math.abs(ball.vy);
+    }
+
+    // Golpe del jugador
+    const playerDistance = Math.hypot(
+      ball.x - player.x, ball.y - player.y
+    );
+
+    if (ball.vx < 0 && playerDistance < 28 && ball.z < 32) {
+      player.swing = 10;
+
+      if (player.specialTimer > 0) {
+        player.specialTimer = 0;
+        ball.special = true;
+        ball.specialOwner = "player";
+        ball.vx = Math.max(Math.abs(ball.vx) + 2.6, 6.2);
+        ball.vy = (ball.y - player.y) * 0.16 + dy * 1.1;
+        ball.vz = 1.6;
+        spawnSpecialImpact(ball.x, ball.y - ball.z, true);
+        spawnFloatingText(ball.x, ball.y - 18, "¡SUPER EMPUJE!", C.cyan);
+        setTempMessage("⚡ ¡SUPER EMPUJE CON LA RAQUETA!", 60);
+      } else {
+        ball.special = false;
+        ball.specialOwner = null;
+        ball.vx = Math.abs(ball.vx) + 0.55;
+        ball.vy = (ball.y - player.y) * 0.12 + dy * 0.7;
+        ball.vz = player.z > 5 ? 2.5 : 1.2;
+      }
+    }
+
+    // Golpe del rival (usa automáticamente su carga especial si la tiene)
+    const rivalDistance = Math.hypot(
+      ball.x - rival.x, ball.y - rival.y
+    );
+
+    if (ball.vx > 0 && rivalDistance < 26 && ball.z < 28) {
+      rival.swing = 10;
+
+      if (rival.specialCharges > 0) {
+        rival.specialCharges--;
+        ball.special = true;
+        ball.specialOwner = "rival";
+        ball.vx = -Math.max(Math.abs(ball.vx) + 2.4, 5.8);
+        ball.vy = (ball.y - rival.y) * 0.14 + (Math.random() - 0.5) * 1.6;
+        ball.vz = 1.5;
+        spawnSpecialImpact(ball.x, ball.y - ball.z, false);
+        spawnFloatingText(ball.x, ball.y - 18, "¡EMPUJE RIVAL!", "#ff477e");
+        setTempMessage("🔥 ¡EL RIVAL USA EMPUJE ESPECIAL!", 60);
+      } else {
+        ball.special = false;
+        ball.specialOwner = null;
+        ball.vx = -(Math.abs(ball.vx) + 0.25);
+        ball.vy = (ball.y - rival.y) * 0.1 + (Math.random() - 0.5) * 1.3;
+        ball.vz = 1.1;
+      }
+    }
+
+    if (ball.x < 25) point("rival");
+    if (ball.x > 615) point("player");
+  }
+
+  function loop(timestamp) {
+    if (!running) return;
+
+    const dt = lastTime ? timestamp - lastTime : 16.67;
+    lastTime = timestamp;
+
+    update(dt);
+    draw();
+
+    requestAnimationFrame(loop);
+  }
+
+  function startGame() {
+    playerScore = 0;
+    rivalScore = 0;
+
+    playerScoreEl.textContent = "0";
+    rivalScoreEl.textContent = "0";
+
+    player.x = 165;
+    player.y = 270;
+    player.z = 0;
+    player.vz = 0;
+    player.specialCharges = 0;
+    player.specialTimer = 0;
+    player.speedTimer = 0;
+    player.afterimages = [];
+
+    rival.x = 475;
+    rival.y = 112;
+    rival.specialCharges = 0;
+    rival.specialTimer = 0;
+    rival.speedTimer = 0;
+    rival.afterimages = [];
+
+    candy.active = false;
+    candy.lastSpawnTotal = 0;
+
+    particles = [];
+    shockwaves = [];
+    floatingTexts = [];
+    dustParticles = [];
+    screenShake = 0;
+    message = "";
+    messageTimer = 0;
+
+    updateSpecialUI();
+    resetBall(1);
+
+    overlay.style.display = "none";
+    running = true;
+    lastTime = 0;
+
+    requestAnimationFrame(loop);
+  }
+
+  window.addEventListener("keydown", event => {
+    const key = event.key.toLowerCase();
+
+    if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) {
+      event.preventDefault();
+    }
+
+    if (key === "e" && !event.repeat) {
+      triggerPlayerSpecial();
+    }
+
+    keys.add(key);
+  });
+
+  window.addEventListener("keyup", event => {
+    keys.delete(event.key.toLowerCase());
+  });
+
+  window.addEventListener("blur", () => keys.clear());
+
+  startButton.addEventListener("click", startGame);
+
+  initEnvironmentDetails();
+  updateSpecialUI();
+  draw();
+})();
+</script>
+</body>
+</html>
