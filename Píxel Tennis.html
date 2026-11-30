@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pixel Tennis — Arcade</title>
+<style>
+  :root {
+    --ink: #10213b;
+    --navy: #122b50;
+    --court: #19b85b;
+    --court-dark: #087b43;
+    --court-light: #39e477;
+    --line: #ffffff;
+    --yellow: #fff12e;
+    --red: #ff405d;
+    --blue: #27c8ff;
+    --skin: #ffbf80;
+    --shadow: #07152b;
+    --panel: #17365e;
+    --font: "Courier New", Courier, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 22px;
+    color: var(--line);
+    background:
+      linear-gradient(180deg, #10213b 0%, #173d68 100%);
+    font-family: var(--font);
+  }
+
+  .game-shell {
+    width: min(100%, 980px);
+    padding: 18px;
+    border: 4px solid var(--blue);
+    background: var(--panel);
+    box-shadow: 0 0 0 5px var(--shadow), 0 14px 0 var(--shadow);
+  }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+
+  h1 {
+    margin: 0;
+    color: var(--yellow);
+    font-size: clamp(20px, 4vw, 32px);
+    letter-spacing: 2px;
+    text-shadow: 3px 3px var(--shadow);
+  }
+
+  .scoreboard {
+    display: flex;
+    gap: 18px;
+    padding: 9px 14px;
+    border: 2px solid var(--line);
+    background: var(--navy);
+    font-size: 14px;
+    font-weight: bold;
+  }
+
+  .score-player { color: var(--blue); }
+  .score-rival { color: var(--red); }
+  .score-value { color: var(--yellow); margin-left: 7px; }
+
+  .court-frame {
+    position: relative;
+    overflow: hidden;
+    border: 4px solid var(--line);
+    background: var(--court-dark);
+    box-shadow: inset 0 0 0 4px var(--shadow);
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    background: var(--court);
+  }
+
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    text-align: center;
+    background: rgb(7 21 43 / 72%);
+  }
+
+  .overlay-card {
+    max-width: 440px;
+    padding: 22px;
+    border: 3px solid var(--yellow);
+    background: var(--navy);
+    box-shadow: 7px 7px var(--shadow);
+  }
+
+  .overlay h2 {
+    margin: 0 0 10px;
+    color: var(--yellow);
+    font-size: clamp(20px, 4vw, 28px);
+  }
+
+  .overlay p {
+    margin: 0 0 17px;
+    line-height: 1.6;
+    font-size: 13px;
+  }
+
+  button {
+    border: 3px solid var(--line);
+    padding: 12px 30px;
+    color: var(--line);
+    background: var(--court);
+    font: bold 18px var(--font);
+    cursor: pointer;
+    box-shadow: 4px 4px var(--shadow);
+    text-transform: uppercase;
+  }
+
+  button:hover { background: var(--court-light); color: var(--ink); }
+  button:active { transform: translate(3px, 3px); box-shadow: 1px 1px var(--shadow); }
+
+  .controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 14px;
+    color: var(--line);
+    font-size: 12px;
+  }
+
+  .key {
+    display: inline-block;
+    min-width: 25px;
+    margin: 2px;
+    padding: 4px 6px;
+    border: 2px solid var(--blue);
+    background: var(--navy);
+    color: var(--yellow);
+    text-align: center;
+    font-weight: bold;
+  }
+
+  .hint { color: var(--court-light); }
+  @media (max-width: 560px) {
+    body { padding: 10px; }
+    .game-shell { padding: 10px; }
+    .scoreboard { width: 100%; justify-content: space-between; }
+    .controls { font-size: 10px; }
+  }
+</style>
+</head>
+<body>
+<main class="game-shell">
+  <header>
+    <h1>★ PIXEL TENNIS ★</h1>
+    <div class="scoreboard" aria-live="polite">
+      <span class="score-player">TÚ <span class="score-value" id="playerScore">0</span></span>
+      <span class="score-rival">RIVAL <span class="score-value" id="rivalScore">0</span></span>
+    </div>
+  </header>
+
+  <div class="court-frame">
+    <canvas id="game" width="640" height="360" aria-label="Pista de tenis pixel art"></canvas>
+    <div class="overlay" id="overlay">
+      <div class="overlay-card">
+        <h2>¡A LA PISTA!</h2>
+        <p>Muévete, salta y devuelve la pelota.<br>¡El primero en conseguir 5 puntos gana!</p>
+        <button id="startButton">▶ START</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div>
+      <span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span>
+      mover · <span class="key">ESPACIO</span> saltar
+    </div>
+    <div class="hint">CONSEJO: acércate a la pelota para devolverla</div>
+  </div>
+</main>
+
+<script>
+(() => {
+  const canvas = document.getElementById("game");
+  const ctx = canvas.getContext("2d");
+  const overlay = document.getElementById("overlay");
+  const startButton = document.getElementById("startButton");
+  const playerScoreEl = document.getElementById("playerScore");
+  const rivalScoreEl = document.getElementById("rivalScore");
+  const css = getComputedStyle(document.documentElement);
+  const color = name => css.getPropertyValue(name).trim();
+  const C = {
+    court: color("--court"), dark: color("--court-dark"),
+    light: color("--court-light"), line: color("--line"),
+    yellow: color("--yellow"), red: color("--red"),
+    blue: color("--blue"), skin: color("--skin"),
+    shadow: color("--shadow"), navy: color("--navy"),
+    font: color("--font")
+  };
+
+  const keys = new Set();
+  const player = { x: 165, y: 270, z: 0, vz: 0, w: 18, h: 30, swing: 0 };
+  const rival = { x: 475, y: 112, w: 18, h: 30, swing: 0 };
+  const ball = { x: 320, y: 180, vx: 2.7, vy: 1.3, z: 0, vz: 0, r: 4 };
+  let running = false, playerScore = 0, rivalScore = 0, lastTime = 0;
+  let serveDelay = 0, message = "";
+
+  function rect(x, y, w, h, fill) {
+    ctx.fillStyle = fill;
+    ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+  }
+
+  function drawCourt() {
+    rect(0, 0, 640, 360, C.dark);
+    rect(18, 14, 604, 332, C.court);
+    for (let y = 18; y < 344; y += 24) rect(18, y, 604, 2, C.light);
+    rect(35, 28, 570, 304, C.line);
+    rect(39, 32, 562, 296, C.court);
+    rect(39, 179, 562, 2, C.line);
+    rect(320, 32, 2, 296, C.line);
+    rect(105, 82, 430, 196, C.line);
+    rect(109, 86, 422, 188, C.court);
+    rect(320, 86, 2, 188, C.line);
+    rect(109, 179, 422, 2, C.line);
+    // Red de la pista
+    rect(315, 28, 10, 304, C.shadow);
+    rect(317, 28, 6, 304, C.line);
+    for (let y = 34; y < 330; y += 8) rect(316, y, 8, 1, C.dark);
+    rect(309, 25, 22, 5, C.line);
+    rect(309, 330, 22, 5, C.line);
+    // Marcas decorativas
+    rect(18, 14, 604, 3, C.light);
+    rect(18, 343, 604, 3, C.light);
+  }
+
+  function drawCharacter(p, shirt, facing) {
+    const x = Math.round(p.x), y = Math.round(p.y - (p.z || 0));
+    // Sombra
+    rect(x - 10, p.y + 11, 22, 4, C.shadow);
+    // Piernas y zapatillas
+    rect(x - 6, y + 17, 5, 10, C.navy);
+    rect(x + 2, y + 17, 5, 10, C.navy);
+    rect(x - 8, y + 25, 8, 4, C.line);
+    rect(x + 1, y + 25, 8, 4, C.line);
+    // Cuerpo
+    rect(x - 9, y + 3, 18, 16, shirt);
+    rect(x - 9, y + 15, 18, 4, C.navy);
+    // Brazo y raqueta
+    const armX = x + facing * 10;
+    rect(armX - 2, y + 7, 5, 10, C.skin);
+    rect(armX + facing * 4, y + 4, 3, 17, C.yellow);
+    rect(armX + facing * 2, y + 1, 7, 8, C.line);
+    rect(armX + facing * 4, y + 3, 3, 4, C.red);
+    // Cabeza
+    rect(x - 7, y - 8, 14, 13, C.skin);
+    rect(x - 8, y - 11, 16, 6, C.navy);
+    rect(x - 6, y - 13, 12, 3, shirt);
+    rect(x + facing * 3, y - 3, 2, 2, C.shadow);
+  }
+
+  function drawBall() {
+    rect(ball.x - 3, ball.y - ball.z + 3, 8, 3, C.shadow);
+    rect(ball.x - 4, ball.y - ball.z - 4, 8, 8, C.yellow);
+    rect(ball.x - 2, ball.y - ball.z - 5, 4, 1, C.line);
+    rect(ball.x + 1, ball.y - ball.z - 2, 2, 4, C.line);
+  }
+
+  function drawHUD() {
+    ctx.font = "bold 10px " + C.font;
+    ctx.textAlign = "center";
+    ctx.fillStyle = C.line;
+    ctx.fillText("PLAYER", 165, 20);
+    ctx.fillStyle = C.red;
+    ctx.fillText("CPU", 475, 20);
+    if (message) {
+      ctx.fillStyle = C.yellow;
+      ctx.font = "bold 14px " + C.font;
+      ctx.fillText(message, 320, 350);
+    }
+  }
+
+  function draw() {
+    drawCourt();
+    drawCharacter(player, C.blue, 1);
+    drawCharacter(rival, C.red, -1);
+    drawBall();
+    drawHUD();
+  }
+
+  function resetBall(direction) {
+    ball.x = 320; ball.y = 180; ball.z = 0; ball.vz = 0;
+    ball.vx = direction * 2.6;
+    ball.vy = (Math.random() - 0.5) * 2.5;
+    serveDelay = 35;
+  }
+
+  function point(who) {
+    if (who === "player") playerScore++;
+    else rivalScore++;
+    playerScoreEl.textContent = playerScore;
+    rivalScoreEl.textContent = rivalScore;
+    if (playerScore >= 5 || rivalScore >= 5) {
+      running = false;
+      message = playerScore >= 5 ? "¡HAS GANADO!" : "¡GANA EL RIVAL!";
+      draw();
+      overlay.querySelector("h2").textContent = playerScore >= 5 ? "¡VICTORIA!" : "FIN DEL PARTIDO";
+      overlay.querySelector("p").textContent = playerScore >= 5 ? "¡Partidazo! Has ganado 5 puntos." : "El rival ha llegado a 5 puntos. ¡Prueba otra vez!";
+      startButton.textContent = "↻ JUGAR OTRA VEZ";
+      overlay.style.display = "grid";
+      return;
+    }
+    message = who === "player" ? "¡PUNTO PARA TI!" : "PUNTO DEL RIVAL";
+    resetBall(who === "player" ? -1 : 1);
+  }
+
+  function update(dt) {
+    const step = Math.min(dt / 16.67, 2);
+    const speed = 3.2 * step;
+    let dx = 0, dy = 0;
+    if (keys.has("a") || keys.has("arrowleft")) dx--;
+    if (keys.has("d") || keys.has("arrowright")) dx++;
+    if (keys.has("w") || keys.has("arrowup")) dy--;
+    if (keys.has("s") || keys.has("arrowdown")) dy++;
+    if (dx && dy) { dx *= 0.707; dy *= 0.707; }
+    player.x += dx * speed;
+    player.y += dy * speed;
+    player.x = Math.max(55, Math.min(290, player.x));
+    player.y = Math.max(105, Math.min(315, player.y));
+
+    if (keys.has(" ") && player.z === 0) player.vz = 6.5;
+    if (player.z > 0 || player.vz > 0) {
+      player.z += player.vz * step;
+      player.vz -= 0.35 * step;
+      if (player.z <= 0) { player.z = 0; player.vz = 0; }
+    }
+
+    // Rival con seguimiento sencillo de la pelota
+    const targetY = Math.max(105, Math.min(315, ball.y));
+    rival.y += Math.sign(targetY - rival.y) * Math.min(Math.abs(targetY - rival.y), 1.7 * step);
+    rival.x = 475 + Math.sin(performance.now() / 700) * 8;
+
+    if (serveDelay > 0) { serveDelay -= step; return; }
+
+    ball.x += ball.vx * step;
+    ball.y += ball.vy * step;
+    ball.z += ball.vz * step;
+    ball.vz -= 0.12 * step;
+    if (ball.z < 0) { ball.z = 0; ball.vz = 0; }
+
+    if (ball.y < 45 || ball.y > 315) ball.vy *= -1;
+    // Golpe del jugador
+    const playerDistance = Math.hypot(ball.x - player.x, ball.y - player.y);
+    if (ball.vx < 0 && playerDistance < 27 && ball.z < 30) {
+      ball.vx = Math.abs(ball.vx) + 0.6;
+      ball.vy = (ball.y - player.y) * 0.12 + dy * 0.7;
+      ball.vz = player.z > 5 ? 2.5 : 1.2;
+      message = "";
+    }
+    // Golpe del rival
+    const rivalDistance = Math.hypot(ball.x - rival.x, ball.y - rival.y);
+    if (ball.vx > 0 && rivalDistance < 25 && ball.z < 25) {
+      ball.vx = -(Math.abs(ball.vx) + 0.25);
+      ball.vy = (ball.y - rival.y) * 0.1 + (Math.random() - 0.5) * 1.3;
+      ball.vz = 1.1;
+      message = "";
+    }
+
+    if (ball.x < 25) point("rival");
+    if (ball.x > 615) point("player");
+  }
+
+  function loop(timestamp) {
+    if (!running) return;
+    const dt = lastTime ? timestamp - lastTime : 16.67;
+    lastTime = timestamp;
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  function startGame() {
+    playerScore = 0; rivalScore = 0;
+    playerScoreEl.textContent = "0"; rivalScoreEl.textContent = "0";
+    player.x = 165; player.y = 270; player.z = 0; player.vz = 0;
+    rival.y = 112; message = "";
+    resetBall(1);
+    overlay.style.display = "none";
+    running = true;
+    lastTime = 0;
+    requestAnimationFrame(loop);
+  }
+
+  window.addEventListener("keydown", event => {
+    const key = event.key.toLowerCase();
+    if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) event.preventDefault();
+    keys.add(key);
+  });
+  window.addEventListener("keyup", event => keys.delete(event.key.toLowerCase()));
+  window.addEventListener("blur", () => keys.clear());
+  startButton.addEventListener("click", startGame);
+
+  draw();
+})();
+</script>
+</body>
+</html>
